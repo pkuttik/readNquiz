@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Viking Ships at Sunrise Reading Quiz</title>
+<meta name="claude:search" content="A reading quiz for Magic Tree House #15, Viking Ships at Sunrise. Readers pick 5, 10 or all questions, answer multiple choice, can hear each question read aloud, and see a score. Blue colors.">
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#dcebf2;--card:#fff;--ink:#14324a;--ochre:#a84d17;--line:#9bbccd;--good:#d5efd6;--bad:#f8d8d2}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f2130;--card:#193246;--ink:#e8f4fa;--ochre:#f0a060;--line:#47697f;--good:#245035;--bad:#66302c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f2130;--card:#193246;--ink:#e8f4fa;--ochre:#f0a060;--line:#47697f;--good:#245035;--bad:#66302c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.15rem/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1.5rem 1rem 3rem}
+h1{font:700 2.3rem/1.1 Grandstander,cursive;margin:0 0 .3rem;color:var(--ochre)}
+h2{font-size:1.35rem;margin:.5rem 0 1rem}
+#app{background:var(--card);border-radius:28px 28px 8px 8px;border-bottom:8px solid var(--line);padding:1.3rem;margin-top:1.2rem}
+button{font:inherit;color:inherit;background:transparent;border:2px solid var(--line);border-radius:14px;padding:.7rem 1rem;cursor:pointer}
+.choice{display:block;width:100%;text-align:left;margin:.6rem 0}
+button:disabled{cursor:default;color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.right{background:var(--good);font-weight:700}.wrong{background:var(--bad)}
+.main{border-color:var(--ochre);font-weight:700;margin:.3rem .3rem 0 0}
+</style></head><body>
+<main>
+<a href="../index.html" style="color:inherit">All quizzes</a>
+<h1>Viking Ships at Sunrise</h1>
+<div>Magic Tree House #15 reading quiz</div>
+<div id="app" aria-live="polite"></div>
+</main>
+<script>
+// [question, correct, wrong, wrong]
+const Q=[["Where do they go first?", "A monastery on an island", "A palace in a desert", "A village in a jungle"], ["Which country is the island near?", "Ireland", "Japan", "Egypt"], ["Who helps them there?", "Brother Patrick", "Plato", "Slim"], ["What raiders arrive by sea?", "Vikings", "Pirates with a parrot", "Samurai"], ["What creature is the lost story about?", "A great serpent", "A flying horse", "A giant bear"], ["What do the monks make by hand?", "Books", "Clocks", "Swords"], ["What is at the front of the raiders' ships?", "A dragon head", "A lion statue", "A golden bell"], ["What rises from the sea to help them?", "A sea serpent", "A whale", "A dolphin"], ["How is the island monastery reached from the shore?", "Up a steep cliff", "Across a long wooden bridge", "Through an underground cave"], ["What happens BEFORE they see the raiders' ships?", "They meet the monk", "The serpent appears", "They sail back to the tree house"], ["Why are the monks' books so precious?", "Each one is copied slowly by hand", "Each one is printed with gold machines", "Each one was bought from the Vikings"], ["What time of day does this adventure begin?", "Around sunrise", "At noon", "At sunset"]];
+const app=document.getElementById('app');
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+let set,i,score,missed;
+function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;app.append(e);return e}
+function pick(n){if(n>=Q.length)return mix(Q);const hard=Math.round(n*.4);return mix([...mix(Q.slice(8)).slice(0,hard),...mix(Q.slice(0,8)).slice(0,n-hard)])}
+function start(){app.innerHTML='';el('h2','How many questions do you want?');
+ [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(pick(n))))}
+function begin(list){set=list;i=0;score=0;missed=[];show()}
+function show(){
+ window.speechSynthesis?.cancel();app.innerHTML='';
+ const [q,right,...w]=set[i],opts=mix([right,...w]);
+ el('div','Question '+(i+1)+' of '+set.length);el('h2',q);
+ if(window.speechSynthesis)el('button','🔊 Read to me','',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance([q,...opts].join('. ')))});
+ const btns=opts.map(o=>el('button',o,'choice',()=>{
+  btns.forEach(b=>{b.disabled=true;if(b.textContent===right){b.classList.add('right');b.textContent='✓ '+right}});
+  const b=btns[opts.indexOf(o)];
+  if(o===right)score++;else{missed.push(set[i]);b.classList.add('wrong');b.textContent='✗ '+o}
+  el('p',o===right?'You got it!':'Not quite. The answer is marked with ✓.');
+  el('button',i+1<set.length?'Next question':'See my score','main',()=>{++i<set.length?show():end()}).focus();
+ }));
+}
+function end(){app.innerHTML='';el('h2','You got '+score+' out of '+set.length+'!');
+ el('p',score===set.length?'Perfect score. Great reading!':'Nice work. Try the ones you missed again.');
+ if(missed.length)el('button','Retry missed questions','main',()=>begin(mix(missed)));
+ el('button','Share my score','main',share);
+ el('button','Start over','main',start)}
+async function share(){
+ let text='Viking Ships at Sunrise quiz: I got '+score+' out of '+set.length+'.';
+ if(missed.length)text+='\nMissed: '+missed.map(m=>m[0]).join(' | ');
+ if(location.hostname.endsWith('.github.io'))text+='\nSee it: '+location.origin+location.pathname+'#result-'+[score,set.length,...missed.map(m=>Q.indexOf(m))].join('-');
+ try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text);el('p','Copied! Paste it into a message to send it.')}
+ catch(e){el('p','Copy this and send it:');const t=el('textarea',text);t.rows=6;t.style.width='100%';t.select()}
+}
+function view(){
+ const m=location.hash.match(/^#result-(\d+)-(\d+)((?:-\d+)*)$/);
+ if(!m)return start();
+ app.innerHTML='';el('h2','Quiz result: '+m[1]+' out of '+m[2]);
+ const ids=m[3].split('-').slice(1).filter(n=>Q[n]);
+ if(ids.length)el('p','Missed questions:');
+ ids.forEach(n=>el('p',Q[n][0]+' Answer: '+Q[n][1]));
+ el('button','Take the quiz','main',()=>{history.replaceState(null,'',location.pathname);start()})}
+window.onhashchange=view;
+view();
+</script>
+</body></html>

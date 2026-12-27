@@ -3,12 +3,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Read N Quiz</title>
 <style>
-:root{color-scheme:light dark}
-body{font:1.2rem/1.5 system-ui,sans-serif;max-width:34rem;margin:auto;padding:1.5rem}
-a{display:block;padding:.8rem 1rem;margin:.5rem 0;border:2px solid;border-radius:14px}
+:root{color-scheme:light dark;--bg:#dcebf2;--card:#fff;--ink:#14324a;--accent:#a84d17;--line:#9bbccd}
+@media(prefers-color-scheme:dark){:root{--bg:#0f2130;--card:#193246;--ink:#e8f4fa;--accent:#f0a060;--line:#47697f}}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.1rem/1.4 system-ui,sans-serif}
+main{max-width:36rem;margin:auto;padding:1.5rem 1rem 3rem}
+h1{color:var(--accent);margin:0 0 .3rem;font-size:2.2rem}
+input{width:100%;box-sizing:border-box;font:inherit;padding:.7rem 1rem;border:2px solid var(--line);border-radius:12px;background:var(--card);color:inherit}
+h2{margin:1.5rem 0 .5rem;font-size:1.3rem}
+.row{display:flex;gap:.6rem;align-items:center;background:var(--card);border-radius:12px;margin:.5rem 0;padding:.4rem .5rem .4rem 0}
+.row a{flex:1;color:inherit;text-decoration:none;padding:.6rem 1rem}
+.row a:hover{text-decoration:underline}
+button{font:inherit;font-size:.95rem;color:inherit;background:none;border:2px solid var(--accent);border-radius:10px;padding:.5rem .8rem;cursor:pointer}
 </style></head><body>
+<main>
 <h1>Read N Quiz</h1>
+<p>Finish a book, then pick its quiz.</p>
+<input id="search" type="search" placeholder="Search by title or number" aria-label="Search books">
 <div id="list"></div>
+</main>
 <script>
 // Add one line per new quiz: [level, title, file]
 const quizzes=[
@@ -30,9 +42,28 @@ const quizzes=[
 [3,"Magic Tree House #7: Sunset of the Sabertooth","level-3/sunset-of-the-sabertooth.html"],
 ];
 const list=document.getElementById('list');
-[...new Set(quizzes.map(q=>q[0]))].sort((a,b)=>a-b).forEach(level=>{
- const h=document.createElement('h2');h.textContent='Level '+level;list.append(h);
- quizzes.filter(q=>q[0]===level).sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true})).forEach(([,title,file])=>{
-  const a=document.createElement('a');a.href=file;a.textContent=title;list.append(a)})});
+const add=(parent,tag,text)=>{const e=document.createElement(tag);e.textContent=text||'';parent.append(e);return e};
+async function share(title,url,button){
+ try{if(navigator.share){await navigator.share({title,url});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);button.textContent='Link copied';setTimeout(()=>button.textContent='Share',2000)}
+ catch(e){prompt('Copy this link:',url)}
+}
+function show(term){
+ list.textContent='';
+ const found=quizzes.filter(q=>q[1].toLowerCase().includes(term.trim().toLowerCase()));
+ [...new Set(found.map(q=>q[0]))].sort((a,b)=>a-b).forEach(level=>{
+  add(list,'h2','Level '+level);
+  found.filter(q=>q[0]===level).sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true})).forEach(([,title,file])=>{
+   const row=add(list,'div');row.className='row';
+   const name=title.replace('Magic Tree House ','');
+   add(row,'a',name).href=file;
+   const b=add(row,'button','Share');b.setAttribute('aria-label','Share '+name);
+   b.onclick=()=>share(title,new URL(file,location.href).href,b);
+  });
+ });
+ if(!found.length)add(list,'p','No book matches. Try a shorter word.');
+}
+document.getElementById('search').oninput=e=>show(e.target.value);
+show('');
 </script>
 </body></html>

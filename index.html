@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read N Quiz</title>
+<style>
+:root{color-scheme:light dark}
+body{font:1.2rem/1.5 system-ui,sans-serif;max-width:34rem;margin:auto;padding:1.5rem}
+a{display:block;padding:.8rem 1rem;margin:.5rem 0;border:2px solid;border-radius:14px}
+</style></head><body>
+<h1>Read N Quiz</h1>
+<div id="list"></div>
+<script>
+// Add one line per new quiz: [level, title, file]
+const quizzes=[
+[3,"Magic Tree House #7: Sunset of the Sabertooth","level-3/sunset-of-the-sabertooth.html"],
+];
+const list=document.getElementById('list');
+[...new Set(quizzes.map(q=>q[0]))].sort((a,b)=>a-b).forEach(level=>{
+ const h=document.createElement('h2');h.textContent='Level '+level;list.append(h);
+ quizzes.filter(q=>q[0]===level).forEach(([,title,file])=>{
+  const a=document.createElement('a');a.href=file;a.textContent=title;list.append(a)})});
+</script>
+</body></html>

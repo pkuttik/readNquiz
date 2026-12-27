@@ -12,12 +12,19 @@ a{display:block;padding:.8rem 1rem;margin:.5rem 0;border:2px solid;border-radius
 <script>
 // Add one line per new quiz: [level, title, file]
 const quizzes=[
+[2,"Magic Tree House #5: Night of the Ninjas","level-2/night-of-the-ninjas.html"],
+[2,"Magic Tree House #6: Afternoon on the Amazon","level-2/afternoon-on-the-amazon.html"],
+[2,"Magic Tree House #8: Midnight on the Moon","level-2/midnight-on-the-moon.html"],
+[2,"Magic Tree House #1: Dinosaurs Before Dark","level-2/dinosaurs-before-dark.html"],
+[2,"Magic Tree House #2: The Knight at Dawn","level-2/the-knight-at-dawn.html"],
+[2,"Magic Tree House #3: Mummies in the Morning","level-2/mummies-in-the-morning.html"],
+[2,"Magic Tree House #4: Pirates Past Noon","level-2/pirates-past-noon.html"],
 [3,"Magic Tree House #7: Sunset of the Sabertooth","level-3/sunset-of-the-sabertooth.html"],
 ];
 const list=document.getElementById('list');
 [...new Set(quizzes.map(q=>q[0]))].sort((a,b)=>a-b).forEach(level=>{
  const h=document.createElement('h2');h.textContent='Level '+level;list.append(h);
- quizzes.filter(q=>q[0]===level).forEach(([,title,file])=>{
+ quizzes.filter(q=>q[0]===level).sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true})).forEach(([,title,file])=>{
   const a=document.createElement('a');a.href=file;a.textContent=title;list.append(a)})});
 </script>
 </body></html>

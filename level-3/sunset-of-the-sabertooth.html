@@ -45,14 +45,23 @@ const Q=[
 ["What gift does the sorcerer give them?","A bone flute","A stone necklace","A drum"],
 ["What is the gift made from?","Mammoth bone","Bear bone","Wood"],
 ["How do Jack and Annie stop the sabertooth?","Jack plays the flute","Annie throws snowballs","They light a fire"],
-["How do Jack and Annie get back home?","Jack points to a picture of Frog Creek and makes a wish","Lulu carries them all the way","The sorcerer claps his hands"]
+["How do Jack and Annie get back home?","Jack points to a picture of Frog Creek and makes a wish","Lulu carries them all the way","The sorcerer claps his hands"],
+["Before this adventure ends, which two special things had Jack and Annie already found?","A moonstone and a mango","A moonstone and a mammoth bone","A mango and a map"],
+["Which did Annie think might be the third M thing before the gift was given?","Lulu the mammoth","The moonstone","The mouse"],
+["What happens each time Jack stops playing the flute?","The sabertooth steps forward","The sabertooth falls asleep","The sabertooth runs away"],
+["What does the sorcerer do when Jack asks if he knows Morgan?","He says nothing, but his eyes sparkle","He nods and says her name","He points to a cave painting"],
+["What does the sorcerer do just before Lulu starts toward the tree house?","He whispers in her ear","He plays a song on the flute","He taps her with a stick"],
+["What was the painted sorcerer also called?","Master of the Animals","Keeper of the Cave","King of the Ice"],
+["The painted sorcerer had human arms and legs. What was he holding?","A flute","A spear","A rope"],
+["What was tied to the other end of the rope Jack climbed?","A mammoth","A tree","A large rock"]
 ];
 const app=document.getElementById('app');
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 let set,i,score,missed;
 function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;app.append(e);return e}
+function pick(n){if(n>=Q.length)return mix(Q);const hard=Math.round(n*.4);return mix([...mix(Q.slice(15)).slice(0,hard),...mix(Q.slice(0,15)).slice(0,n-hard)])}
 function start(){app.innerHTML='';el('h2','How many questions do you want?');
- [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(mix(Q).slice(0,n))))}
+ [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(pick(n))))}
 function begin(list){set=list;i=0;score=0;missed=[];show()}
 function show(){
  window.speechSynthesis?.cancel();app.innerHTML='';

@@ -29,19 +29,56 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 <div id="app" aria-live="polite"></div>
 </main>
 <script>
-// [question, correct, wrong, wrong]
-const Q=[["Where do they travel?", "Ancient Greece", "Ancient Rome", "Ancient China"], ["What big event is taking place?", "The Olympic Games", "A royal wedding", "A harvest fair"], ["Which famous thinker do they meet?", "Plato", "Merlin", "Patrick"], ["Who is not allowed to watch the games?", "Girls and women", "Children from the city", "Visitors from far away"], ["What flying horse is the lost story about?", "Pegasus", "Sunset", "Hercules"], ["Who wrote the story they are saving?", "A young woman poet", "A chariot driver", "An old soldier"], ["What kind of race uses horses and carts?", "A chariot race", "A relay race", "A sled race"], ["What does Annie do to get around the rule?", "Wears a disguise", "Hides inside a basket", "Asks the judges politely"], ["Why can't the writer share the story under her own name?", "Women were not given that freedom", "Poems were banned for everyone", "She had not finished writing it"], ["What is Plato best described as?", "A philosopher", "A sculptor", "A sea captain"], ["Which of these would NOT be seen at these games?", "A girl competing openly", "A footrace", "A chariot race"], ["Before this trip, what kind of thing had they been saving?", "Lost stories", "Magic stones", "Riddle answers"]];
+// [question, correct, wrong, wrong] — add "tricky" as a 5th item for harder questions.
+// Only add new questions at the END: shared result links refer to questions by position.
+const Q=[
+["Where do they travel?","Ancient Greece","Ancient Rome","Ancient China"],
+["What big event is taking place?","The Olympic Games","A royal wedding","A harvest fair"],
+["Which famous thinker do they meet?","Plato","Merlin","Patrick"],
+["Who is not allowed to watch the games?","Girls and women","Children from the city","Visitors from far away"],
+["What flying horse is the lost story about?","Pegasus","Sunset","Hercules"],
+["Who wrote the story they are saving?","A young woman poet","A chariot driver","An old soldier"],
+["What kind of race uses horses and carts?","A chariot race","A relay race","A sled race"],
+["What does Annie do to get around the rule?","Wears a disguise","Hides inside a basket","Asks the judges politely"],
+["Why can't the writer share the story under her own name?","Women were not given that freedom","Poems were banned for everyone","She had not finished writing it","tricky"],
+["What is Plato best described as?","A philosopher","A sculptor","A sea captain","tricky"],
+["Which of these would NOT be seen at these games?","A girl competing openly","A footrace","A chariot race","tricky"],
+["Before this trip, what kind of thing had they been saving?","Lost stories","Magic stones","Riddle answers","tricky"],
+["What did winners of the games get?","A crown of olive leaves","A gold car","A trophy cup"],
+["Which god were the games held to honor?","Zeus","Thor","Ra"],
+["Which town held the first Olympic Games?","Olympia","Rome","Pompeii"],
+["What sport is a race on foot?","A footrace","A chariot race","A sled race"],
+["Who sends them on this trip?","Morgan","Captain Bones","Brother Patrick"],
+["What does Plato like to do?","Think and ask questions","Fight battles","Sail ships"],
+["Why does Annie wear a disguise?","Girls were not allowed to watch","She is cold","She wants to be in a play","tricky"],
+["Which lost story number is this in the set?","The fourth","The first","The second","tricky"],
+["Why is Plato still famous today?","His ideas are still studied","He won many races","He built the Olympics","tricky"],
+["Which happens LAST in the story?","They bring the story home","They watch the race","They meet Plato","tricky"],
+["How are today's Olympics different?","Women and girls can compete","No one runs","Only Greeks can enter","tricky"],
+["Why does Jack feel nervous for Annie?","She could get in trouble","She is lost","She is sick","tricky"],
+["How often were the ancient games held?","Every four years","Every day","Once every 100 years","tricky"]
+];
 const app=document.getElementById('app');
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 let set,i,score,missed;
 function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;app.append(e);return e}
-function pick(n){if(n>=Q.length)return mix(Q);const hard=Math.round(n*.4);return mix([...mix(Q.slice(8)).slice(0,hard),...mix(Q.slice(0,8)).slice(0,n-hard)])}
+const seenKey='seen:'+location.pathname;
+function pick(n){
+ if(n>=Q.length)return mix(Q);
+ let seen=[];try{seen=JSON.parse(localStorage[seenKey]||'[]')}catch(e){}
+ const draw=(pool,k)=>{const fresh=pool.filter(q=>!seen.includes(Q.indexOf(q)));return [...mix(fresh),...mix(pool.filter(q=>!fresh.includes(q)))].slice(0,k)};
+ const tricky=Q.filter(q=>q[4]==='tricky'),easy=Q.filter(q=>q[4]!=='tricky');
+ const t=Math.min(tricky.length,Math.round(n*.4));
+ const list=[...draw(tricky,t),...draw(easy,n-t)],ids=list.map(q=>Q.indexOf(q));
+ seen=[...new Set([...seen,...ids])];if(seen.length>=Q.length)seen=ids;
+ try{localStorage[seenKey]=JSON.stringify(seen)}catch(e){}
+ return mix(list)}
 function start(){app.innerHTML='';el('h2','How many questions do you want?');
  [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(pick(n))))}
 function begin(list){set=list;i=0;score=0;missed=[];show()}
 function show(){
  window.speechSynthesis?.cancel();app.innerHTML='';
- const [q,right,...w]=set[i],opts=mix([right,...w]);
+ const [q,right,w1,w2]=set[i],opts=mix([right,w1,w2]);
  el('div','Question '+(i+1)+' of '+set.length);el('h2',q);
  if(window.speechSynthesis)el('button','🔊 Read to me','',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance([q,...opts].join('. ')))});
  const btns=opts.map(o=>el('button',o,'choice',()=>{

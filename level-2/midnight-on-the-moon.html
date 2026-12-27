@@ -29,19 +29,56 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 <div id="app" aria-live="polite"></div>
 </main>
 <script>
-// [question, correct, wrong, wrong]
-const Q=[["Where do Jack and Annie go?", "The Moon", "Mars", "The deep ocean"], ["Is this adventure in the past or future?", "The future", "The past", "The present day"], ["What do they wear to go outside?", "Space suits", "Rain coats", "Diving masks"], ["What do they ride across the ground?", "A moon buggy", "A horse", "A canoe"], ["What is the fourth M thing?", "A mouse", "A map", "A medallion"], ["Who is freed from the spell?", "Morgan", "Merlin", "Annie"], ["What flag do they see?", "The American flag", "A pirate flag", "A castle flag"], ["Who do they meet outside the base?", "A moon man", "A ninja", "A mummy"], ["Why do footprints on the Moon last so long?", "There is no wind or rain", "The ground is wet cement", "People repaint them"], ["Compared with Earth, how much would you weigh on the Moon?", "Much less", "Much more", "The same"], ["Who turns out to be the fourth M thing?", "Peanut", "Polly", "Lulu"], ["Which three things had they found before this trip?", "Moonstone, mango, mammoth bone", "Medallion, map, mirror", "Moon rock, mummy, mask"]];
+// [question, correct, wrong, wrong] — add "tricky" as a 5th item for harder questions.
+// Only add new questions at the END: shared result links refer to questions by position.
+const Q=[
+["Where do Jack and Annie go?","The Moon","Mars","The deep ocean"],
+["Is this adventure in the past or future?","The future","The past","The present day"],
+["What do they wear to go outside?","Space suits","Rain coats","Diving masks"],
+["What do they ride across the ground?","A moon buggy","A horse","A canoe"],
+["What is the fourth M thing?","A mouse","A map","A medallion"],
+["Who is freed from the spell?","Morgan","Merlin","Annie"],
+["What flag do they see?","The American flag","A pirate flag","A castle flag"],
+["Who do they meet outside the base?","A moon man","A ninja","A mummy"],
+["Why do footprints on the Moon last so long?","There is no wind or rain","The ground is wet cement","People repaint them","tricky"],
+["Compared with Earth, how much would you weigh on the Moon?","Much less","Much more","The same","tricky"],
+["Who turns out to be the fourth M thing?","Peanut","Polly","Lulu","tricky"],
+["Which three things had they found before this trip?","Moonstone, mango, mammoth bone","Medallion, map, mirror","Moon rock, mummy, mask","tricky"],
+["Why do they need space suits?","There is no air to breathe","It is raining","To look like astronauts in a show"],
+["What does Earth look like from the Moon?","A blue and white ball","A flat green plate","A tiny red dot"],
+["How do they move when they walk on the Moon?","In big floating bounces","Very slowly, sinking in","They cannot move at all"],
+["Where do they find the space suits?","At a moon base","In the tree house","In a cave"],
+["What does the Moon's ground look like?","Gray and dusty","Green and grassy","Blue and wet"],
+["What time is it when they leave home?","Midnight","Noon","After dinner"],
+["Why do they jump so high on the Moon?","The Moon's pull is weaker than Earth's","Their boots have springs","The ground is a trampoline","tricky"],
+["Why was the last special thing hard to find?","It had been with them all along","It was buried deep","It was invisible","tricky"],
+["What happens when all four special things are together?","Morgan is freed from the spell","The tree house breaks","They get stuck on the Moon","tricky"],
+["Which happens LAST in the story?","Morgan comes back","They ride the moon buggy","They put on space suits","tricky"],
+["Why must they hurry on the Moon?","Their air will not last forever","A storm is coming","The tree house will fly away","tricky"],
+["What is special about this trip compared to earlier ones?","It goes to the future","It goes to the time of dinosaurs","It stays in Frog Creek","tricky"],
+["Where does the Moon's light come from?","The Sun","Its own fire","Lamps on the Moon","tricky"]
+];
 const app=document.getElementById('app');
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 let set,i,score,missed;
 function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;app.append(e);return e}
-function pick(n){if(n>=Q.length)return mix(Q);const hard=Math.round(n*.4);return mix([...mix(Q.slice(8)).slice(0,hard),...mix(Q.slice(0,8)).slice(0,n-hard)])}
+const seenKey='seen:'+location.pathname;
+function pick(n){
+ if(n>=Q.length)return mix(Q);
+ let seen=[];try{seen=JSON.parse(localStorage[seenKey]||'[]')}catch(e){}
+ const draw=(pool,k)=>{const fresh=pool.filter(q=>!seen.includes(Q.indexOf(q)));return [...mix(fresh),...mix(pool.filter(q=>!fresh.includes(q)))].slice(0,k)};
+ const tricky=Q.filter(q=>q[4]==='tricky'),easy=Q.filter(q=>q[4]!=='tricky');
+ const t=Math.min(tricky.length,Math.round(n*.4));
+ const list=[...draw(tricky,t),...draw(easy,n-t)],ids=list.map(q=>Q.indexOf(q));
+ seen=[...new Set([...seen,...ids])];if(seen.length>=Q.length)seen=ids;
+ try{localStorage[seenKey]=JSON.stringify(seen)}catch(e){}
+ return mix(list)}
 function start(){app.innerHTML='';el('h2','How many questions do you want?');
  [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(pick(n))))}
 function begin(list){set=list;i=0;score=0;missed=[];show()}
 function show(){
  window.speechSynthesis?.cancel();app.innerHTML='';
- const [q,right,...w]=set[i],opts=mix([right,...w]);
+ const [q,right,w1,w2]=set[i],opts=mix([right,w1,w2]);
  el('div','Question '+(i+1)+' of '+set.length);el('h2',q);
  if(window.speechSynthesis)el('button','🔊 Read to me','',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance([q,...opts].join('. ')))});
  const btns=opts.map(o=>el('button',o,'choice',()=>{

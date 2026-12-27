@@ -29,19 +29,56 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 <div id="app" aria-live="polite"></div>
 </main>
 <script>
-// [question, correct, wrong, wrong]
-const Q=[["Which country do Jack and Annie visit?", "Japan", "Egypt", "Peru"], ["Who do they need to help?", "Morgan le Fay", "Queen Hutepi", "A knight"], ["Who do they meet in this adventure?", "Ninjas", "Pirates", "Cowboys"], ["What is the mouse's name?", "Peanut", "Pickle", "Pepper"], ["What do they get from the ninja master?", "A moonstone", "A mango", "A bone flute"], ["Who is hunting in the night with swords?", "Samurai", "Vikings", "Gladiators"], ["Who is missing from the tree house?", "Morgan", "Annie", "Henry"], ["How many special things must they find in all?", "Four", "Two", "Ten"], ["What lesson does the ninja master teach about nature?", "Use it, be it, follow it", "Fear it, fight it, leave it", "Draw it, name it, keep it"], ["How do they hide from the samurai?", "By being still like rocks", "By jumping into a boat", "By putting on armor"], ["What helps light and guide their way back?", "The moon", "A flashlight", "A campfire"], ["What is wrong with Morgan?", "She is under a spell", "She is lost at sea", "She has a bad cold"]];
+// [question, correct, wrong, wrong] — add "tricky" as a 5th item for harder questions.
+// Only add new questions at the END: shared result links refer to questions by position.
+const Q=[
+["Which country do Jack and Annie visit?","Japan","Egypt","Peru"],
+["Who do they need to help?","Morgan le Fay","Queen Hutepi","A knight"],
+["Who do they meet in this adventure?","Ninjas","Pirates","Cowboys"],
+["What is the mouse's name?","Peanut","Pickle","Pepper"],
+["What do they get from the ninja master?","A moonstone","A mango","A bone flute"],
+["Who is hunting in the night with swords?","Samurai","Vikings","Gladiators"],
+["Who is missing from the tree house?","Morgan","Annie","Henry"],
+["How many special things must they find in all?","Four","Two","Ten"],
+["What lesson does the ninja master teach about nature?","Use it, be it, follow it","Fear it, fight it, leave it","Draw it, name it, keep it","tricky"],
+["How do they hide from the samurai?","By being still like rocks","By jumping into a boat","By putting on armor","tricky"],
+["What helps light and guide their way back?","The moon","A flashlight","A campfire","tricky"],
+["What is wrong with Morgan?","She is under a spell","She is lost at sea","She has a bad cold","tricky"],
+["What color clothes do the ninjas wear?","Black","Red","Bright yellow"],
+["What kind of animal is Peanut?","A mouse","A hamster","A kitten"],
+["When does this adventure take place?","At night","At lunchtime","At sunrise"],
+["Where do they find Peanut?","In the tree house","In a ninja's pocket","In Annie's backpack"],
+["How do ninjas move?","Quietly and in the shadows","Loudly on drums","On horses with bells"],
+["Who were the samurai?","Warriors who served lords","Farmers","Fishermen"],
+["Why must they find the special things?","To break the spell on Morgan","To buy a new tree house","To win a prize","tricky"],
+["What letter do all the special things start with?","M","N","S","tricky"],
+["How do the ninjas help Jack and Annie?","They guide them to safety","They give them swords","They carry them home","tricky"],
+["Which happens LAST in the story?","They go home with the moonstone","They meet the ninjas","They hide from the samurai","tricky"],
+["What does 'follow nature' help them do?","Find their way back","Catch fish","Climb faster","tricky"],
+["Why does Jack feel scared of the ninjas at first?","He does not know if they are friends","They are shouting at him","They are very tall","tricky"],
+["How many special things are left to find after this book?","Three","One","Five","tricky"]
+];
 const app=document.getElementById('app');
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 let set,i,score,missed;
 function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;app.append(e);return e}
-function pick(n){if(n>=Q.length)return mix(Q);const hard=Math.round(n*.4);return mix([...mix(Q.slice(8)).slice(0,hard),...mix(Q.slice(0,8)).slice(0,n-hard)])}
+const seenKey='seen:'+location.pathname;
+function pick(n){
+ if(n>=Q.length)return mix(Q);
+ let seen=[];try{seen=JSON.parse(localStorage[seenKey]||'[]')}catch(e){}
+ const draw=(pool,k)=>{const fresh=pool.filter(q=>!seen.includes(Q.indexOf(q)));return [...mix(fresh),...mix(pool.filter(q=>!fresh.includes(q)))].slice(0,k)};
+ const tricky=Q.filter(q=>q[4]==='tricky'),easy=Q.filter(q=>q[4]!=='tricky');
+ const t=Math.min(tricky.length,Math.round(n*.4));
+ const list=[...draw(tricky,t),...draw(easy,n-t)],ids=list.map(q=>Q.indexOf(q));
+ seen=[...new Set([...seen,...ids])];if(seen.length>=Q.length)seen=ids;
+ try{localStorage[seenKey]=JSON.stringify(seen)}catch(e){}
+ return mix(list)}
 function start(){app.innerHTML='';el('h2','How many questions do you want?');
  [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(pick(n))))}
 function begin(list){set=list;i=0;score=0;missed=[];show()}
 function show(){
  window.speechSynthesis?.cancel();app.innerHTML='';
- const [q,right,...w]=set[i],opts=mix([right,...w]);
+ const [q,right,w1,w2]=set[i],opts=mix([right,w1,w2]);
  el('div','Question '+(i+1)+' of '+set.length);el('h2',q);
  if(window.speechSynthesis)el('button','🔊 Read to me','',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance([q,...opts].join('. ')))});
  const btns=opts.map(o=>el('button',o,'choice',()=>{

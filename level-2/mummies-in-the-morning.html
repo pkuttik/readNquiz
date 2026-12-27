@@ -29,19 +29,56 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 <div id="app" aria-live="polite"></div>
 </main>
 <script>
-// [question, correct, wrong, wrong]
-const Q=[["Which land do Jack and Annie visit?", "Ancient Egypt", "Ancient Rome", "China"], ["What animal leads them to the pyramid?", "A black cat", "A camel", "A white dog"], ["Who do they meet inside the pyramid?", "A ghost queen", "A living king", "A pirate"], ["What is the queen's name?", "Hutepi", "Cleopatra", "Morgan"], ["What has the queen lost?", "The Book of the Dead", "Her crown", "Her cat"], ["What picture writing did Egyptians use?", "Hieroglyphs", "Alphabet blocks", "Emojis"], ["Who finds what the queen needs?", "Jack and Annie", "The cat alone", "Tomb robbers"], ["What is a pyramid in this story used as?", "A tomb", "A school", "A market"], ["What did the queen need the lost item for?", "To reach the Next Life", "To rule Egypt again", "To open a treasure room"], ["Why had the lost item been hidden?", "To keep it safe from tomb robbers", "To play a trick on the queen", "To keep it dry in floods"], ["What help does the queen need most from Jack?", "Reading the picture writing", "Fighting off guards", "Building a boat"], ["What is a mummy?", "A preserved dead body", "A stone statue", "A painted mask"]];
+// [question, correct, wrong, wrong] — add "tricky" as a 5th item for harder questions.
+// Only add new questions at the END: shared result links refer to questions by position.
+const Q=[
+["Which land do Jack and Annie visit?","Ancient Egypt","Ancient Rome","China"],
+["What animal leads them to the pyramid?","A black cat","A camel","A white dog"],
+["Who do they meet inside the pyramid?","A ghost queen","A living king","A pirate"],
+["What is the queen's name?","Hutepi","Cleopatra","Morgan"],
+["What has the queen lost?","The Book of the Dead","Her crown","Her cat"],
+["What picture writing did Egyptians use?","Hieroglyphs","Alphabet blocks","Emojis"],
+["Who finds what the queen needs?","Jack and Annie","The cat alone","Tomb robbers"],
+["What is a pyramid in this story used as?","A tomb","A school","A market"],
+["What did the queen need the lost item for?","To reach the Next Life","To rule Egypt again","To open a treasure room","tricky"],
+["Why had the lost item been hidden?","To keep it safe from tomb robbers","To play a trick on the queen","To keep it dry in floods","tricky"],
+["What help does the queen need most from Jack?","Reading the picture writing","Fighting off guards","Building a boat","tricky"],
+["What is a mummy?","A preserved dead body","A stone statue","A painted mask","tricky"],
+["What shape is the building they explore?","A pyramid","A circle tower","A dome"],
+["What great river runs through Egypt?","The Nile","The Amazon","The Mississippi"],
+["What is a mummy wrapped in?","Strips of cloth","Paper bags","Leaves"],
+["What is the stone coffin of a mummy called?","A sarcophagus","A treasure chest","A canoe"],
+["What land surrounds the pyramids?","Desert","Jungle","Snowy mountains"],
+["What were Egyptian kings called?","Pharaohs","Emperors","Sultans"],
+["Why did Egyptians build false passages in pyramids?","To trick tomb robbers","To make the pyramid taller","To let in fresh air","tricky"],
+["Why did Egyptians put food and treasures in tombs?","For use in the Next Life","To sell them later","To feed the cats","tricky"],
+["How does Annie feel about the ghost queen?","She wants to help her","She wants to run away","She wants to trick her","tricky"],
+["Which happens LAST in the story?","The queen gets what she was looking for","They enter the pyramid","They see the black cat","tricky"],
+["Why is Jack nervous inside the pyramid?","It is dark and he thinks there may be a ghost","He is hungry","He lost his glasses","tricky"],
+["What does 'hieroglyph' mean?","A picture used as writing","A kind of mummy","A pyramid room","tricky"],
+["What do the queen and Jack both care about?","An important book","A gold crown","A fast boat","tricky"]
+];
 const app=document.getElementById('app');
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 let set,i,score,missed;
 function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;app.append(e);return e}
-function pick(n){if(n>=Q.length)return mix(Q);const hard=Math.round(n*.4);return mix([...mix(Q.slice(8)).slice(0,hard),...mix(Q.slice(0,8)).slice(0,n-hard)])}
+const seenKey='seen:'+location.pathname;
+function pick(n){
+ if(n>=Q.length)return mix(Q);
+ let seen=[];try{seen=JSON.parse(localStorage[seenKey]||'[]')}catch(e){}
+ const draw=(pool,k)=>{const fresh=pool.filter(q=>!seen.includes(Q.indexOf(q)));return [...mix(fresh),...mix(pool.filter(q=>!fresh.includes(q)))].slice(0,k)};
+ const tricky=Q.filter(q=>q[4]==='tricky'),easy=Q.filter(q=>q[4]!=='tricky');
+ const t=Math.min(tricky.length,Math.round(n*.4));
+ const list=[...draw(tricky,t),...draw(easy,n-t)],ids=list.map(q=>Q.indexOf(q));
+ seen=[...new Set([...seen,...ids])];if(seen.length>=Q.length)seen=ids;
+ try{localStorage[seenKey]=JSON.stringify(seen)}catch(e){}
+ return mix(list)}
 function start(){app.innerHTML='';el('h2','How many questions do you want?');
  [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(pick(n))))}
 function begin(list){set=list;i=0;score=0;missed=[];show()}
 function show(){
  window.speechSynthesis?.cancel();app.innerHTML='';
- const [q,right,...w]=set[i],opts=mix([right,...w]);
+ const [q,right,w1,w2]=set[i],opts=mix([right,w1,w2]);
  el('div','Question '+(i+1)+' of '+set.length);el('h2',q);
  if(window.speechSynthesis)el('button','🔊 Read to me','',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance([q,...opts].join('. ')))});
  const btns=opts.map(o=>el('button',o,'choice',()=>{

@@ -29,19 +29,56 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 <div id="app" aria-live="polite"></div>
 </main>
 <script>
-// [question, correct, wrong, wrong]
-const Q=[["Where do they go first?", "A monastery on an island", "A palace in a desert", "A village in a jungle"], ["Which country is the island near?", "Ireland", "Japan", "Egypt"], ["Who helps them there?", "Brother Patrick", "Plato", "Slim"], ["What raiders arrive by sea?", "Vikings", "Pirates with a parrot", "Samurai"], ["What creature is the lost story about?", "A great serpent", "A flying horse", "A giant bear"], ["What do the monks make by hand?", "Books", "Clocks", "Swords"], ["What is at the front of the raiders' ships?", "A dragon head", "A lion statue", "A golden bell"], ["What rises from the sea to help them?", "A sea serpent", "A whale", "A dolphin"], ["How is the island monastery reached from the shore?", "Up a steep cliff", "Across a long wooden bridge", "Through an underground cave"], ["What happens BEFORE they see the raiders' ships?", "They meet the monk", "The serpent appears", "They sail back to the tree house"], ["Why are the monks' books so precious?", "Each one is copied slowly by hand", "Each one is printed with gold machines", "Each one was bought from the Vikings"], ["What time of day does this adventure begin?", "Around sunrise", "At noon", "At sunset"]];
+// [question, correct, wrong, wrong] — add "tricky" as a 5th item for harder questions.
+// Only add new questions at the END: shared result links refer to questions by position.
+const Q=[
+["Where do they go first?","A monastery on an island","A palace in a desert","A village in a jungle"],
+["Which country is the island near?","Ireland","Japan","Egypt"],
+["Who helps them there?","Brother Patrick","Plato","Slim"],
+["What raiders arrive by sea?","Vikings","Pirates with a parrot","Samurai"],
+["What creature is the lost story about?","A great serpent","A flying horse","A giant bear"],
+["What do the monks make by hand?","Books","Clocks","Swords"],
+["What is at the front of the raiders' ships?","A dragon head","A lion statue","A golden bell"],
+["What rises from the sea to help them?","A sea serpent","A whale","A dolphin"],
+["How is the island monastery reached from the shore?","Up a steep cliff","Across a long wooden bridge","Through an underground cave","tricky"],
+["What happens BEFORE they see the raiders' ships?","They meet the monk","The serpent appears","They sail back to the tree house","tricky"],
+["Why are the monks' books so precious?","Each one is copied slowly by hand","Each one is printed with gold machines","Each one was bought from the Vikings","tricky"],
+["What time of day does this adventure begin?","Around sunrise","At noon","At sunset","tricky"],
+["Who lives at the monastery?","Monks","Vikings","Pirates"],
+["What do the monks write with?","Feather pens","Crayons","Typewriters"],
+["What do monks do each day?","Pray, work and copy books","Hunt seals","Race chariots"],
+["Where do the Vikings come from?","Across the sea","The desert","Outer space"],
+["What do they use to get across the water?","A small boat","A plane","A horse"],
+["Who sends them on this trip?","Morgan","Plato","Slim"],
+["Why do the monks hide their books?","To keep them safe from raiders","To play a game","To keep them dry","tricky"],
+["Why do the Vikings come to the island?","To raid and take treasure","To buy books","To visit friends","tricky"],
+["What moved Viking ships?","Oars and a sail","Engines","Horses","tricky"],
+["Which happens LAST in the story?","They get home safely with the story","They see the Viking ships","They meet the monk","tricky"],
+["Why is a book made by hand so special?","It takes a very long time to make","It is free","It has photos","tricky"],
+["Which lost story number is this in the set?","The third","The first","The fourth","tricky"],
+["What does the brave monk show?","He cares about books","He wants to fight","He is a Viking","tricky"]
+];
 const app=document.getElementById('app');
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 let set,i,score,missed;
 function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;app.append(e);return e}
-function pick(n){if(n>=Q.length)return mix(Q);const hard=Math.round(n*.4);return mix([...mix(Q.slice(8)).slice(0,hard),...mix(Q.slice(0,8)).slice(0,n-hard)])}
+const seenKey='seen:'+location.pathname;
+function pick(n){
+ if(n>=Q.length)return mix(Q);
+ let seen=[];try{seen=JSON.parse(localStorage[seenKey]||'[]')}catch(e){}
+ const draw=(pool,k)=>{const fresh=pool.filter(q=>!seen.includes(Q.indexOf(q)));return [...mix(fresh),...mix(pool.filter(q=>!fresh.includes(q)))].slice(0,k)};
+ const tricky=Q.filter(q=>q[4]==='tricky'),easy=Q.filter(q=>q[4]!=='tricky');
+ const t=Math.min(tricky.length,Math.round(n*.4));
+ const list=[...draw(tricky,t),...draw(easy,n-t)],ids=list.map(q=>Q.indexOf(q));
+ seen=[...new Set([...seen,...ids])];if(seen.length>=Q.length)seen=ids;
+ try{localStorage[seenKey]=JSON.stringify(seen)}catch(e){}
+ return mix(list)}
 function start(){app.innerHTML='';el('h2','How many questions do you want?');
  [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(pick(n))))}
 function begin(list){set=list;i=0;score=0;missed=[];show()}
 function show(){
  window.speechSynthesis?.cancel();app.innerHTML='';
- const [q,right,...w]=set[i],opts=mix([right,...w]);
+ const [q,right,w1,w2]=set[i],opts=mix([right,w1,w2]);
  el('div','Question '+(i+1)+' of '+set.length);el('h2',q);
  if(window.speechSynthesis)el('button','🔊 Read to me','',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance([q,...opts].join('. ')))});
  const btns=opts.map(o=>el('button',o,'choice',()=>{

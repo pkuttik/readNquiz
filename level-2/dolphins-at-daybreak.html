@@ -29,19 +29,56 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 <div id="app" aria-live="polite"></div>
 </main>
 <script>
-// [question, correct, wrong, wrong]
-const Q=[["Who gives Jack and Annie the riddle to solve?", "Morgan", "A cowboy", "A seal hunter"], ["What do they want to become?", "Master Librarians", "Deep sea divers", "Royal knights"], ["What do they ride under the water?", "A small submarine", "A canoe", "A sailboat"], ["Which friendly animals help them?", "Dolphins", "Seals", "Sea turtles"], ["What dangerous fish comes near?", "A hammerhead shark", "A piranha", "An electric eel"], ["Where do they explore?", "A coral reef", "A river", "A frozen lake"], ["What is the answer to the riddle?", "An oyster with a pearl", "A starfish", "A treasure chest"], ["What animal has eight arms?", "An octopus", "A crab", "A jellyfish"], ["What goes wrong with their underwater craft?", "It cracks and leaks", "It runs out of paint", "It gets too light"], ["How do they get safely back to shore?", "The dolphins push them", "A whale swallows them", "Morgan rows a boat"], ["What builds a coral reef?", "Tiny sea animals", "Melting rocks", "Falling leaves"], ["What hidden gem does the riddle's answer hold?", "A pearl", "A ruby", "A moonstone"]];
+// [question, correct, wrong, wrong] — add "tricky" as a 5th item for harder questions.
+// Only add new questions at the END: shared result links refer to questions by position.
+const Q=[
+["Who gives Jack and Annie the riddle to solve?","Morgan","A cowboy","A seal hunter"],
+["What do they want to become?","Master Librarians","Deep sea divers","Royal knights"],
+["What do they ride under the water?","A small submarine","A canoe","A sailboat"],
+["Which friendly animals help them?","Dolphins","Seals","Sea turtles"],
+["What dangerous fish comes near?","A hammerhead shark","A piranha","An electric eel"],
+["Where do they explore?","A coral reef","A river","A frozen lake"],
+["What is the answer to the riddle?","An oyster with a pearl","A starfish","A treasure chest"],
+["What animal has eight arms?","An octopus","A crab","A jellyfish"],
+["What goes wrong with their underwater craft?","It cracks and leaks","It runs out of paint","It gets too light","tricky"],
+["How do they get safely back to shore?","The dolphins push them","A whale swallows them","Morgan rows a boat","tricky"],
+["What builds a coral reef?","Tiny sea animals","Melting rocks","Falling leaves","tricky"],
+["What hidden gem does the riddle's answer hold?","A pearl","A ruby","A moonstone","tricky"],
+["Are dolphins fish or mammals?","Mammals","Fish","Reptiles"],
+["How do dolphins breathe?","Through a blowhole","Through gills","They do not breathe"],
+["What colorful things live on a coral reef?","Fish and sea plants","Lions and tigers","Cows and horses"],
+["What time of day does this adventure start?","At daybreak","At midnight","At dinner time"],
+["Where does the small submarine take them?","Under the ocean","Up a mountain","Into space"],
+["What kind of shell holds a pearl?","An oyster shell","A snail shell","A turtle shell"],
+["How many riddles must they solve to become Master Librarians?","Four","One","Ten","tricky"],
+["Why do dolphins come up to the surface?","To breathe air","To find food on land","To dry off","tricky"],
+["Why is a hammerhead shark called that?","Its head is shaped like a hammer","It eats hammers","It hits rocks with its tail","tricky"],
+["Which happens LAST in the story?","They solve the riddle","They see the coral reef","They get in the submarine","tricky"],
+["What does Jack need to answer the riddle?","Clues from what he sees and reads","A map","Help from the shark","tricky"],
+["Why does the sub's leak scare them?","Water could fill it up","It makes a loud noise","It turns off the lights","tricky"],
+["What do the dolphins show about themselves?","They are smart and friendly","They are mean","They are lazy","tricky"]
+];
 const app=document.getElementById('app');
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 let set,i,score,missed;
 function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;app.append(e);return e}
-function pick(n){if(n>=Q.length)return mix(Q);const hard=Math.round(n*.4);return mix([...mix(Q.slice(8)).slice(0,hard),...mix(Q.slice(0,8)).slice(0,n-hard)])}
+const seenKey='seen:'+location.pathname;
+function pick(n){
+ if(n>=Q.length)return mix(Q);
+ let seen=[];try{seen=JSON.parse(localStorage[seenKey]||'[]')}catch(e){}
+ const draw=(pool,k)=>{const fresh=pool.filter(q=>!seen.includes(Q.indexOf(q)));return [...mix(fresh),...mix(pool.filter(q=>!fresh.includes(q)))].slice(0,k)};
+ const tricky=Q.filter(q=>q[4]==='tricky'),easy=Q.filter(q=>q[4]!=='tricky');
+ const t=Math.min(tricky.length,Math.round(n*.4));
+ const list=[...draw(tricky,t),...draw(easy,n-t)],ids=list.map(q=>Q.indexOf(q));
+ seen=[...new Set([...seen,...ids])];if(seen.length>=Q.length)seen=ids;
+ try{localStorage[seenKey]=JSON.stringify(seen)}catch(e){}
+ return mix(list)}
 function start(){app.innerHTML='';el('h2','How many questions do you want?');
  [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(pick(n))))}
 function begin(list){set=list;i=0;score=0;missed=[];show()}
 function show(){
  window.speechSynthesis?.cancel();app.innerHTML='';
- const [q,right,...w]=set[i],opts=mix([right,...w]);
+ const [q,right,w1,w2]=set[i],opts=mix([right,w1,w2]);
  el('div','Question '+(i+1)+' of '+set.length);el('h2',q);
  if(window.speechSynthesis)el('button','🔊 Read to me','',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance([q,...opts].join('. ')))});
  const btns=opts.map(o=>el('button',o,'choice',()=>{

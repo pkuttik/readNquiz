@@ -29,19 +29,56 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 <div id="app" aria-live="polite"></div>
 </main>
 <script>
-// [question, correct, wrong, wrong]
-const Q=[["Where do they travel?", "The Amazon rain forest", "A desert", "The North Pole"], ["What special thing do they find?", "A mango", "A moonstone", "A medallion"], ["What marching insects make them run?", "Army ants", "Honeybees", "Grasshoppers"], ["What do they travel on the river in?", "A canoe", "A submarine", "A steamboat"], ["What fish with sharp teeth are in the river?", "Piranhas", "Goldfish", "Salmon"], ["Which big cat do they meet?", "A jaguar", "A lion", "A tiger"], ["What animal helps them by tossing things?", "A monkey", "A parrot", "A sloth"], ["What kind of fruit is the special thing?", "A sweet tropical fruit", "A sour yellow fruit", "A small red berry"], ["What is the top leafy layer of the forest called?", "The canopy", "The forest floor", "The understory"], ["What long reptile floats in the water looking for a meal?", "A crocodile", "A turtle", "An iguana"], ["Which special thing had they found just before this trip?", "A moonstone", "A bone flute", "A mouse"], ["What letter does the new special thing start with?", "M", "A", "R"]];
+// [question, correct, wrong, wrong] — add "tricky" as a 5th item for harder questions.
+// Only add new questions at the END: shared result links refer to questions by position.
+const Q=[
+["Where do they travel?","The Amazon rain forest","A desert","The North Pole"],
+["What special thing do they find?","A mango","A moonstone","A medallion"],
+["What marching insects make them run?","Army ants","Honeybees","Grasshoppers"],
+["What do they travel on the river in?","A canoe","A submarine","A steamboat"],
+["What fish with sharp teeth are in the river?","Piranhas","Goldfish","Salmon"],
+["Which big cat do they meet?","A jaguar","A lion","A tiger"],
+["What animal helps them by tossing things?","A monkey","A parrot","A sloth"],
+["What kind of fruit is the special thing?","A sweet tropical fruit","A sour yellow fruit","A small red berry"],
+["What is the top leafy layer of the forest called?","The canopy","The forest floor","The understory","tricky"],
+["What long reptile floats in the water looking for a meal?","A crocodile","A turtle","An iguana","tricky"],
+["Which special thing had they found just before this trip?","A moonstone","A bone flute","A mouse","tricky"],
+["What letter does the new special thing start with?","M","A","R","tricky"],
+["What is the weather like in a rain forest?","Hot and wet","Cold and snowy","Dry and windy"],
+["What long river flows through this rain forest?","The Amazon","The Nile","The Thames"],
+["What kind of animal throws fruit at them?","A monkey","A jaguar","A crocodile"],
+["What do jaguars have on their fur?","Spots","Stripes","No markings"],
+["What color are many rain forest birds?","Bright and colorful","Plain gray","See-through"],
+["What do they use to move the canoe?","A paddle","A motor","A sail"],
+["Why are army ants dangerous?","They march in huge groups and eat what is in their way","They sting with poison darts","They carry people away","tricky"],
+["Why is the forest floor so dark?","The canopy blocks the sunlight","It is always night there","Smoke covers the sky","tricky"],
+["Why does Jack think the monkey is mean at first?","It throws fruit at them","It steals his glasses","It yells at them","tricky"],
+["How many special M things do they have after this trip?","Two","One","Four","tricky"],
+["Which happens LAST in the story?","They go home with the mango","They see the army ants","They get in the canoe","tricky"],
+["What does the monkey turn out to be?","A helper","A thief","A spy","tricky"],
+["Why do Jack and Annie stay out of the water?","Piranhas and crocodiles live there","The water is too cold","They forgot swimsuits","tricky"]
+];
 const app=document.getElementById('app');
 const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 let set,i,score,missed;
 function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;app.append(e);return e}
-function pick(n){if(n>=Q.length)return mix(Q);const hard=Math.round(n*.4);return mix([...mix(Q.slice(8)).slice(0,hard),...mix(Q.slice(0,8)).slice(0,n-hard)])}
+const seenKey='seen:'+location.pathname;
+function pick(n){
+ if(n>=Q.length)return mix(Q);
+ let seen=[];try{seen=JSON.parse(localStorage[seenKey]||'[]')}catch(e){}
+ const draw=(pool,k)=>{const fresh=pool.filter(q=>!seen.includes(Q.indexOf(q)));return [...mix(fresh),...mix(pool.filter(q=>!fresh.includes(q)))].slice(0,k)};
+ const tricky=Q.filter(q=>q[4]==='tricky'),easy=Q.filter(q=>q[4]!=='tricky');
+ const t=Math.min(tricky.length,Math.round(n*.4));
+ const list=[...draw(tricky,t),...draw(easy,n-t)],ids=list.map(q=>Q.indexOf(q));
+ seen=[...new Set([...seen,...ids])];if(seen.length>=Q.length)seen=ids;
+ try{localStorage[seenKey]=JSON.stringify(seen)}catch(e){}
+ return mix(list)}
 function start(){app.innerHTML='';el('h2','How many questions do you want?');
  [5,10,Q.length].forEach(n=>el('button',n+' questions','main',()=>begin(pick(n))))}
 function begin(list){set=list;i=0;score=0;missed=[];show()}
 function show(){
  window.speechSynthesis?.cancel();app.innerHTML='';
- const [q,right,...w]=set[i],opts=mix([right,...w]);
+ const [q,right,w1,w2]=set[i],opts=mix([right,w1,w2]);
  el('div','Question '+(i+1)+' of '+set.length);el('h2',q);
  if(window.speechSynthesis)el('button','🔊 Read to me','',()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance([q,...opts].join('. ')))});
  const btns=opts.map(o=>el('button',o,'choice',()=>{
